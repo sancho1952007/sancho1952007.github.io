@@ -1,9 +1,7 @@
 'use client'
 
 import {
-  lazy,
   memo,
-  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -14,10 +12,10 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import SectionShell from './section-shell'
 import { PROJECTS, findProject, type Project } from '@/lib/projects'
 import { projectPath } from '@/lib/seo'
-
-// Framer Motion and the modal markup are only needed once a visitor opens a
-// project. Keeping this in its own chunk cuts it from the initial bundle.
-const ProjectModal = lazy(() => import('./project-modal'))
+// Imported eagerly: framer-motion is already in the main bundle, so a lazy split
+// only delayed the FIRST open (the card faded out before the modal mounted). A
+// static import makes every open instant.
+import ProjectModal from './project-modal'
 
 function getVisibleCardButton(projectName: string): HTMLAnchorElement | null {
   const cards = document.querySelectorAll<HTMLAnchorElement>('a[data-project]')
@@ -62,6 +60,10 @@ const ProjectCard = memo(function ProjectCard({
                  md:border-0 md:bg-transparent md:mb-4 md:break-inside-avoid"
       style={{
         opacity: isSelected ? 0 : 1,
+        // Cross-fade the card instead of snapping, so opening smoothly hands off
+        // to the growing modal and closing fades the card back in as the modal
+        // shrinks onto it.
+        transition: 'opacity 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         pointerEvents: isSelected ? 'none' : 'auto',
         color: 'inherit',
         textDecoration: 'none',
@@ -259,7 +261,7 @@ export default function Projects({ initialProjectSlug }: ProjectsProps = {}) {
               key={project.name}
               project={project}
               onSelect={handleOpenProject}
-              isSelected={activeProject?.name === project.name}
+              isSelected={selectedProject?.name === project.name}
               eager={index < 2}
             />
           ))}
@@ -291,16 +293,14 @@ export default function Projects({ initialProjectSlug }: ProjectsProps = {}) {
       {/* Rendered outside the section so the reveal transform can never create a
           containing block that breaks the modal's fixed positioning. */}
       {currentProject && (
-        <Suspense fallback={null}>
-          <ProjectModal
-            project={currentProject}
-            open={!!selectedProject}
-            originRect={originRect}
-            animateFromCard={!isDirectVisit.current}
-            onClose={handleCloseProject}
-            onExitComplete={handleExitComplete}
-          />
-        </Suspense>
+        <ProjectModal
+          project={currentProject}
+          open={!!selectedProject}
+          originRect={originRect}
+          animateFromCard={!isDirectVisit.current}
+          onClose={handleCloseProject}
+          onExitComplete={handleExitComplete}
+        />
       )}
     </>
   )

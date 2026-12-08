@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import HomePage from './routes/HomePage'
 import ResumePage from './routes/ResumePage'
@@ -81,12 +81,41 @@ function HomeShell() {
   return <HomePage initialProjectSlug={projectSlug} skipPreloader={isProject} />
 }
 
-/** Hash-aware scrolling. Project routes are excluded so the modal keeps its place. */
+/**
+ * The base page a URL belongs to. Project detail URLs ("/project/:slug") are an
+ * in-page modal over the homepage, so they share the "/" base.
+ */
+function basePath(pathname: string): string {
+  return pathname.startsWith('/project') ? '/' : pathname
+}
+
+/**
+ * Hash-aware scrolling that only fires on real page changes.
+ *
+ * Opening or closing the project modal swaps between "/" and "/project/:slug"
+ * but keeps the same base page — those transitions must preserve the current
+ * scroll position (the modal animates in place over the cards). Scrolling to the
+ * top is reserved for actual navigations between pages (e.g. "/" ↔ "/resume").
+ */
 function ScrollManager() {
   const location = useLocation()
+  const prev = useRef({ base: basePath(location.pathname), hash: location.hash })
 
   useEffect(() => {
-    if (location.pathname.startsWith('/project')) return
+    const base = basePath(location.pathname)
+    const previous = prev.current
+    prev.current = { base, hash: location.hash }
+
+    const isProjectRoute = location.pathname.startsWith('/project')
+
+    // Same base page and no hash change → this is an open/close of the project
+    // modal (or any in-page update). Keep the scroll position exactly as is.
+    if (base === previous.base && !location.hash && !previous.hash) return
+
+    // Never run scroll reset while a project route is showing; the modal owns
+    // its own positioning and the page underneath must not move.
+    if (isProjectRoute) return
+
     if (location.hash) {
       const id = location.hash.slice(1)
       requestAnimationFrame(() => {

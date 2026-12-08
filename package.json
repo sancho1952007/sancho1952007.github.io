@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build && cp dist/index.html dist/404.html",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "start": "bun cache-purge.js"
   },
   "dependencies": {
     "@hcaptcha/react-hcaptcha": "^2.2.0",
