@@ -7,7 +7,7 @@ export default function WorkExperience() {
       <div className="flex flex-col">
         {/* Section Heading & Subtitle */}
         <div className="mb-8 md:mb-10">
-          <h2
+          <h3
             className="text-xl md:text-2xl font-normal tracking-tight mb-2"
             style={{
               fontFamily: 'var(--font-geist-pixel-square)',
@@ -16,7 +16,7 @@ export default function WorkExperience() {
             }}
           >
             Work Experience
-          </h2>
+          </h3>
           <p
             className="font-light"
             style={{
@@ -24,7 +24,7 @@ export default function WorkExperience() {
               color: 'var(--muted-text)',
               lineHeight: 1.7,
               maxWidth: '56ch',
-              fontFamily: 'var(--font-geist-pixel-square)',
+              fontFamily: 'var(--font-sans)',
             }}
           >
             A look at the teams I&apos;ve worked with, communities I&apos;ve built, and projects I&apos;ve contributed to.
@@ -133,7 +133,7 @@ export default function WorkExperience() {
                     fontSize: '14px',
                     lineHeight: 1.7,
                     color: 'var(--foreground)',
-                    fontFamily: 'var(--font-geist-pixel-square)',
+                    fontFamily: 'var(--font-sans)',
                   }}
                 >
                   Currently open to new opportunities, including on-site positions in Mumbai and remote roles. Interested in opportunities where I can contribute to software development, open-source projects, developer tooling, and technology-focused teams.
@@ -213,7 +213,7 @@ export default function WorkExperience() {
                     fontSize: '14px',
                     lineHeight: 1.7,
                     color: 'var(--foreground)',
-                    fontFamily: 'var(--font-geist-pixel-square)',
+                    fontFamily: 'var(--font-sans)',
                   }}
                 >
                   Managed the Dodo Payments Discord community, overseeing community engagement, provided technical support, and moderation. Alongside community operations, served as a core maintainer across multiple open-source projects, contributing to their development, maintenance, and continuous improvement.
@@ -240,7 +240,7 @@ export default function WorkExperience() {
                         fontSize: '14px',
                         color: 'var(--foreground)',
                         lineHeight: 1.6,
-                        fontFamily: 'var(--font-geist-pixel-square)',
+                        fontFamily: 'var(--font-sans)',
                       }}
                     >
                       <span style={{ color: 'var(--accent)', marginTop: '2px' }} aria-hidden="true">→</span>
@@ -252,7 +252,7 @@ export default function WorkExperience() {
                         fontSize: '14px',
                         color: 'var(--foreground)',
                         lineHeight: 1.6,
-                        fontFamily: 'var(--font-geist-pixel-square)',
+                        fontFamily: 'var(--font-sans)',
                       }}
                     >
                       <span style={{ color: 'var(--accent)', marginTop: '2px' }} aria-hidden="true">→</span>
@@ -264,7 +264,7 @@ export default function WorkExperience() {
                         fontSize: '14px',
                         color: 'var(--foreground)',
                         lineHeight: 1.6,
-                        fontFamily: 'var(--font-geist-pixel-square)',
+                        fontFamily: 'var(--font-sans)',
                       }}
                     >
                       <span style={{ color: 'var(--accent)', marginTop: '2px' }} aria-hidden="true">→</span>
@@ -288,7 +288,7 @@ export default function WorkExperience() {
                         fontSize: '14px',
                         color: 'var(--foreground)',
                         lineHeight: 1.6,
-                        fontFamily: 'var(--font-geist-pixel-square)',
+                        fontFamily: 'var(--font-sans)',
                       }}
                     >
                       <span style={{ color: 'var(--accent)', marginTop: '2px' }} aria-hidden="true">→</span>
@@ -312,7 +312,7 @@ export default function WorkExperience() {
                         fontSize: '14px',
                         color: 'var(--foreground)',
                         lineHeight: 1.6,
-                        fontFamily: 'var(--font-geist-pixel-square)',
+                        fontFamily: 'var(--font-sans)',
                       }}
                     >
                       <span style={{ color: 'var(--accent)', marginTop: '2px' }} aria-hidden="true">→</span>
@@ -336,7 +336,7 @@ export default function WorkExperience() {
                         fontSize: '14px',
                         color: 'var(--foreground)',
                         lineHeight: 1.6,
-                        fontFamily: 'var(--font-geist-pixel-square)',
+                        fontFamily: 'var(--font-sans)',
                       }}
                     >
                       <span style={{ color: 'var(--accent)', marginTop: '2px' }} aria-hidden="true">→</span>
@@ -360,7 +360,7 @@ export default function WorkExperience() {
                         fontSize: '14px',
                         color: 'var(--foreground)',
                         lineHeight: 1.6,
-                        fontFamily: 'var(--font-geist-pixel-square)',
+                        fontFamily: 'var(--font-sans)',
                       }}
                     >
                       <span style={{ color: 'var(--accent)', marginTop: '2px' }} aria-hidden="true">→</span>

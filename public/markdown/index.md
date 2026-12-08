@@ -51,6 +51,10 @@ Key responsibilities and contributions:
 - Created and maintained the sync engine: https://github.com/dodopayments/dodo-sync
 - Collaborated with contributors, reviewed pull requests, and helped maintain code quality and reliability.
 
+## Security research
+
+Sancho Godinho performs responsible vulnerability research and reporting, including manual testing of authentication, authorization, and data handling, with reproducible proof-of-concepts and coordinated disclosure. Organizations whose products he has found and reported vulnerabilities in: Amazon, LemonSqueezy, Dodo Payments, Crazy Games, Smash Karts, and Codesphere. No CVE identifiers, severity ratings, bounties, or awards are claimed.
+
 ## Projects
 
 - [s0](https://sancho.sg-app.com/project/s0) — Fast CLI subdomain finder built with Bun. Tech: Bun, MongoDB, Redis, Expo. https://github.com/sancho1952007/s0

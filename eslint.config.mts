@@ -9,13 +9,11 @@ export default defineConfig([
   // Ignore generated files and dependencies
   globalIgnores([
     "**/node_modules/**",
-    "**/.next/**",
     "**/out/**",
     "**/dist/**",
     "**/build/**",
     "**/coverage/**",
     "**/.turbo/**",
-    "**/next-env.d.ts",
   ]),
 
   // JavaScript

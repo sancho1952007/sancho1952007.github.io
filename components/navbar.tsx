@@ -3,11 +3,11 @@
 import { useState, useEffect, useRef } from 'react'
 
 const NAV_LINKS = [
-  { label: 'About', href: '#about' },
-  { label: 'Skills', href: '#skills' },
-  { label: 'Experience', href: '#experience' },
-  { label: 'Projects', href: '#projects' },
-  { label: 'Contact', href: '#contact' },
+  { label: 'About', href: '/#about' },
+  { label: 'Skills', href: '/#skills' },
+  { label: 'Experience', href: '/#experience' },
+  { label: 'Projects', href: '/#projects' },
+  { label: 'Contact', href: '/#contact' },
 ]
 
 export default function Navbar() {
@@ -16,6 +16,7 @@ export default function Navbar() {
   const hamburgerRef = useRef<HTMLButtonElement>(null)
   const [theme, setThemeState] = useState<'dark' | 'light'>('dark')
   const [mounted, setMounted] = useState(false)
+  const [progress, setProgress] = useState(0)
 
   useEffect(() => {
     let saved: 'dark' | 'light' | null = null
@@ -28,6 +29,28 @@ export default function Navbar() {
       setThemeState(document.documentElement.classList.contains('light') ? 'light' : 'dark')
     }
     setMounted(true)
+  }, [])
+
+  // Page scroll progress, throttled to one update per animation frame.
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0)
+    }
+    const onScroll = () => {
+      if (frame) return
+      frame = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (frame) cancelAnimationFrame(frame)
+    }
   }, [])
 
   const handleThemeToggle = () => {
@@ -83,6 +106,21 @@ export default function Navbar() {
 
   return (
     <>
+      {/* Page scroll progress, pinned to the very top edge of the viewport. */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 z-[60] h-0.5"
+      >
+        <div
+          className="h-full origin-left"
+          style={{
+            backgroundColor: 'var(--accent)',
+            transform: `scaleX(${progress})`,
+            opacity: progress > 0.002 ? 1 : 0,
+            transition: 'transform 80ms linear, opacity 200ms ease',
+          }}
+        />
+      </div>
       <header className="fixed top-0 left-0 right-0 z-50 px-6 md:px-12 lg:px-20 py-3 md:py-7">
         <div
           aria-hidden="true"

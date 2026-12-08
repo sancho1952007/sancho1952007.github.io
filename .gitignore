@@ -17,6 +17,7 @@ lib/build-info.ts
 # Common ignores
 node_modules
 .next/
+dist/
 .DS_Store
 next-env.d.ts
 tsconfig.tsbuildinfo

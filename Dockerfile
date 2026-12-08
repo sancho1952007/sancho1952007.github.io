@@ -17,8 +17,6 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-ENV NEXT_TELEMETRY_DISABLED=1
-
 RUN bun run build
 
 
@@ -34,7 +32,7 @@ ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
 # --chown avoids a separate RUN chown layer
-COPY --chown=bun:bun --from=builder /app/out ./out
+COPY --chown=bun:bun --from=builder /app/dist ./dist
 COPY --chown=bun:bun --from=builder /app/server.js ./server.js
 
 # Copy the cache purge script

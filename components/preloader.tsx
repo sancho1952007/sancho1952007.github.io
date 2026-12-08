@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 
 const LANGUAGES = [
-  { text: 'Hello 👋', time: 500 },
-  { text: 'नमस्ते 👋', time: 250 },
-  { text: 'नमस्कार 👋', time: 250 },
-  { text: 'ನಮಸ್ಕಾರ 👋', time: 250 },
-  { text: 'Hallo 👋', time: 250 },
-  { text: 'Hola 👋', time: 250 },
-  { text: 'Bonjour 👋', time: 250 },
+  { text: 'Hello 👋', time: 340 },
+  { text: 'नमस्ते 👋', time: 170 },
+  { text: 'नमस्कार 👋', time: 170 },
+  { text: 'ನಮಸ್ಕಾರ 👋', time: 170 },
+  { text: 'Hallo 👋', time: 170 },
+  { text: 'Hola 👋', time: 170 },
+  { text: 'Bonjour 👋', time: 170 },
 ]
 
 export default function Preloader({ onComplete }: { onComplete: () => void }) {

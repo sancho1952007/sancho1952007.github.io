@@ -1,39 +1,34 @@
 import Navbar from '@/components/navbar'
 import Hero from '@/components/hero'
-import { About, Skills, WorkExperience, Footer } from '@/components/sections'
+import { About, Skills, WorkExperience, Security, Footer } from '@/components/sections'
 import Projects from '@/components/projects'
 import Contact from '@/components/contact'
 import PreloaderGate from '@/components/preloader-gate'
 import ChatWidget from '@/components/chat-widget'
-import { HOME_STRUCTURED_DATA } from '@/lib/seo'
 
 export default function Home({
   skipPreloader = false,
   initialProjectSlug,
-  structuredData = true,
 }: {
   skipPreloader?: boolean
   initialProjectSlug?: string
-  structuredData?: boolean
 } = {}) {
   return (
     <div style={{ minHeight: '100vh' }}>
-      {structuredData && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: HOME_STRUCTURED_DATA }}
-        />
-      )}
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <PreloaderGate
         skipPreloader={skipPreloader}
         initialProjectSlug={initialProjectSlug}
       />
       <Navbar />
-      <main>
+      <main id="main" tabIndex={-1}>
         <Hero />
         <About />
         <Skills />
         <WorkExperience />
+        <Security />
         <Projects initialProjectSlug={initialProjectSlug} />
         <Contact />
       </main>

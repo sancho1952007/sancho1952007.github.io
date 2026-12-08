@@ -1,19 +1,15 @@
-import type { Metadata } from 'next'
-import Link from 'next/link'
+import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import { applyHead } from '@/lib/head'
 
-export const metadata: Metadata = {
-  title: 'Page not found | Sancho Godinho',
-  // Keep this consistent with the noindex tag Next.js emits for 404 routes.
-  // Clearing alternates stops the layout's homepage canonical being attached
-  // to an error page.
-  robots: {
-    index: false,
-    follow: true,
-  },
-  alternates: {},
-}
+export default function NotFoundPage() {
+  useEffect(() => {
+    applyHead({
+      title: 'Page not found | Sancho Godinho',
+      robots: 'noindex, follow',
+    })
+  }, [])
 
-export default function NotFound() {
   return (
     <main className="flex min-h-screen items-center px-6 md:px-12 lg:px-20">
       <div className="max-w-5xl mx-auto w-full">
@@ -53,16 +49,10 @@ export default function NotFound() {
           The page you are looking for does not exist or may have moved.
         </p>
         <div className="flex flex-wrap gap-6">
-          <Link
-            href="/"
-            style={{ color: 'var(--accent)', fontSize: '14px' }}
-          >
+          <Link to="/" style={{ color: 'var(--accent)', fontSize: '14px' }}>
             Back to Sancho Godinho&apos;s portfolio →
           </Link>
-          <Link
-            href="/#projects"
-            style={{ color: 'var(--accent)', fontSize: '14px' }}
-          >
+          <Link to="/#projects" style={{ color: 'var(--accent)', fontSize: '14px' }}>
             Browse projects →
           </Link>
         </div>

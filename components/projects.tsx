@@ -1,22 +1,23 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import {
+  lazy,
   memo,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
   useState,
   type MouseEvent,
 } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import SectionShell from './section-shell'
 import { PROJECTS, findProject, type Project } from '@/lib/projects'
 import { projectPath } from '@/lib/seo'
 
 // Framer Motion and the modal markup are only needed once a visitor opens a
-// project. Keeping this in its own chunk cuts it from the homepage bundle while
-// still server-rendering on direct /project/[slug] visits.
-const ProjectModal = dynamic(() => import('./project-modal'))
+// project. Keeping this in its own chunk cuts it from the initial bundle.
+const ProjectModal = lazy(() => import('./project-modal'))
 
 function getVisibleCardButton(projectName: string): HTMLAnchorElement | null {
   const cards = document.querySelectorAll<HTMLAnchorElement>('a[data-project]')
@@ -31,15 +32,16 @@ function getVisibleCardButton(projectName: string): HTMLAnchorElement | null {
 type ProjectCardProps = {
   project: Project
   onSelect: (project: Project, rect: DOMRect) => void
-  mode: 'desktop' | 'mobile'
   isSelected: boolean
+  /** The first card or two may be near the fold and should load eagerly. */
+  eager: boolean
 }
 
 const ProjectCard = memo(function ProjectCard({
   project,
   onSelect,
-  mode,
   isSelected,
+  eager,
 }: ProjectCardProps) {
   const [imgError, setImgError] = useState(false)
 
@@ -50,46 +52,41 @@ const ProjectCard = memo(function ProjectCard({
     onSelect(project, e.currentTarget.getBoundingClientRect())
   }
 
-  if (mode === 'desktop') {
-    return (
-      <a
-        data-project={project.name}
-        href={projectPath(project)}
-        onClick={handleClick}
-        className="group hidden md:block relative overflow-hidden w-full text-left cursor-pointer"
-        style={{
-          borderRadius: '8px',
-          breakInside: 'avoid',
-          marginBottom: '16px',
-          border: 'none',
-          padding: 0,
-          background: 'none',
-          opacity: isSelected ? 0 : 1,
-          pointerEvents: isSelected ? 'none' : 'auto',
-          color: 'inherit',
-          textDecoration: 'none',
-        }}
-        aria-label={`${project.name} - ${project.description}`}
-      >
-        {/* Image */}
+  return (
+    <a
+      data-project={project.name}
+      href={projectPath(project)}
+      onClick={handleClick}
+      className="group relative block overflow-hidden rounded-lg cursor-pointer
+                 border border-[var(--border-rule)] bg-[var(--row-hover)]
+                 md:border-0 md:bg-transparent md:mb-4 md:break-inside-avoid"
+      style={{
+        opacity: isSelected ? 0 : 1,
+        pointerEvents: isSelected ? 'none' : 'auto',
+        color: 'inherit',
+        textDecoration: 'none',
+      }}
+      aria-label={`${project.name} — ${project.description}`}
+    >
+      <div className="relative w-full overflow-hidden" style={{ backgroundColor: 'var(--border-rule)' }}>
         {!imgError ? (
           <img
             src={project.image}
             alt={`${project.name} preview`}
+            width={project.imageWidth}
+            height={project.imageHeight}
+            loading={eager ? 'eager' : 'lazy'}
+            fetchPriority={eager ? 'high' : 'low'}
             decoding="async"
             onError={() => setImgError(true)}
-            className="transition-transform duration-300 group-hover:scale-[1.02]"
-            style={{ width: '100%', height: 'auto', display: 'block', backgroundColor: 'white' }}
+            className="block w-full h-auto md:transition-transform md:duration-300 md:group-hover:scale-[1.02]"
           />
         ) : (
           <div
+            className="w-full flex items-center justify-center"
             style={{
-              width: '100%',
-              aspectRatio: '4/3',
+              aspectRatio: `${project.imageWidth} / ${project.imageHeight}`,
               backgroundColor: 'var(--row-hover)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
             }}
           >
             <span className="font-mono" style={{ fontSize: '11px', color: 'var(--muted-text)', letterSpacing: '0.08em' }}>
@@ -98,17 +95,20 @@ const ProjectCard = memo(function ProjectCard({
           </div>
         )}
 
-        {/* Dark tint overlay with fading gradient */}
+        {/* Desktop hover / keyboard-focus overlay */}
         <div
-          className="absolute inset-0 transition-opacity duration-300 opacity-0 group-hover:opacity-100"
+          className="pointer-events-none absolute inset-0 hidden opacity-0 transition-opacity duration-300 md:block
+                     group-hover:opacity-100 group-focus-within:opacity-100"
           style={{
             background: 'linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 45%, transparent 70%)',
           }}
           aria-hidden="true"
         />
-
-        {/* Text */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 transition-opacity duration-300 opacity-0 group-hover:opacity-100" style={{ zIndex: 1 }}>
+        <div
+          className="pointer-events-none absolute bottom-0 left-0 right-0 hidden p-4 opacity-0 transition-opacity duration-300 md:block
+                     group-hover:opacity-100 group-focus-within:opacity-100"
+          style={{ zIndex: 1 }}
+        >
           <p style={{ fontSize: '15px', color: '#fff', fontWeight: 400, lineHeight: 1.4, marginBottom: '2px' }}>
             {project.name}
           </p>
@@ -121,136 +121,100 @@ const ProjectCard = memo(function ProjectCard({
             </p>
           ) : null}
         </div>
-      </a>
-    )
-  }
+      </div>
 
-  if (mode === 'mobile') {
-    return (
-      <a
-        data-project={project.name}
-        href={projectPath(project)}
-        onClick={handleClick}
-        className="group flex md:hidden flex-col overflow-hidden transition-all duration-200 w-full text-left cursor-pointer"
-        style={{
-          borderRadius: '8px',
-          border: '1px solid var(--border-rule)',
-          backgroundColor: 'var(--row-hover)',
-          padding: 0,
-          opacity: isSelected ? 0 : 1,
-          pointerEvents: isSelected ? 'none' : 'auto',
-          color: 'inherit',
-          textDecoration: 'none',
-        }}
-        aria-label={`${project.name} — ${project.description}`}
-      >
-        {/* Image — natural height, no fixed aspect ratio */}
-        <div className="relative w-full overflow-hidden" style={{ backgroundColor: 'var(--border-rule)' }}>
-          {!imgError ? (
-            <img
-              src={project.image}
-              alt={`${project.name} preview`}
-              decoding="async"
-              onError={() => setImgError(true)}
-              style={{ width: '100%', height: 'auto', display: 'block' }}
-            />
-          ) : (
-            <div
-              className="w-full flex items-center justify-center"
-              style={{ aspectRatio: '4/3', backgroundColor: 'var(--row-hover)' }}
-            >
-              <span className="font-mono" style={{ fontSize: '11px', color: 'var(--muted-text)', letterSpacing: '0.08em' }}>
-                {project.url.replace(/^https?:\/\//, '')}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Body */}
-        <div className="flex flex-col gap-1 p-4">
-          <span className="font-light" style={{ fontSize: '15px', color: 'var(--foreground)', lineHeight: 1.4 }}>
-            {project.name}
+      {/* Mobile body (always visible) */}
+      <div className="flex flex-col gap-1 p-4 md:hidden">
+        <span className="font-light" style={{ fontSize: '15px', color: 'var(--foreground)', lineHeight: 1.4 }}>
+          {project.name}
+        </span>
+        <p className="font-light" style={{ fontSize: '13px', color: 'var(--muted-text)', lineHeight: 1.55 }}>
+          {project.description}
+        </p>
+        {project.techStack?.length ? (
+          <span className="font-mono" style={{ fontSize: '10px', color: 'var(--muted-text)', lineHeight: 1.5, letterSpacing: '0.04em', marginTop: '4px' }}>
+            {project.techStack.join(' · ')}
           </span>
-          <p className="font-light" style={{ fontSize: '13px', color: 'var(--muted-text)', lineHeight: 1.55 }}>
-            {project.description}
-          </p>
-          {project.techStack?.length ? (
-            <span className="font-mono" style={{ fontSize: '10px', color: 'var(--muted-text)', lineHeight: 1.5, letterSpacing: '0.04em', marginTop: '4px' }}>
-              {project.techStack.join(' · ')}
-            </span>
-          ) : null}
-          <span
-            className="mt-2 inline-flex items-center gap-1 font-light transition-opacity duration-200 group-hover:opacity-60"
-            style={{ fontSize: '12px', color: 'var(--accent)' }}
-            aria-hidden="true"
-          >
-            {project.url.replace(/^https?:\/\//, '').replace(/\/$/, '')} ↗
-          </span>
-        </div>
-      </a>
-    )
-  }
-
-  return null
+        ) : null}
+        <span
+          className="mt-2 inline-flex items-center gap-1 font-light"
+          style={{ fontSize: '12px', color: 'var(--accent)' }}
+          aria-hidden="true"
+        >
+          {project.url.replace(/^https?:\/\//, '').replace(/\/$/, '')} ↗
+        </span>
+      </div>
+    </a>
+  )
 })
 
 interface ProjectsProps {
+  /** When on a /project/:slug route, this is the slug from the URL. */
   initialProjectSlug?: string
 }
 
 export default function Projects({ initialProjectSlug }: ProjectsProps = {}) {
-  const [selectedProject, setSelectedProject] = useState<Project | null>(() => {
-    let slug = initialProjectSlug
-    if (!slug && typeof window !== 'undefined') {
-      slug = window.location.pathname.match(/^\/project\/(.+)$/)?.[1]
-    }
-    return findProject(slug)
-  })
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  // Resolve the active project from the explicit prop or the current URL.
+  const slugFromUrl =
+    initialProjectSlug ??
+    (typeof window !== 'undefined'
+      ? window.location.pathname.match(/^\/project\/(.+)$/)?.[1]
+      : undefined)
+
+  const [selectedProject, setSelectedProject] = useState<Project | null>(() =>
+    findProject(slugFromUrl)
+  )
   const [activeProject, setActiveProject] = useState<Project | null>(selectedProject)
   const [originRect, setOriginRect] = useState<DOMRect | null>(null)
 
+  // A direct visit (deep link) should not animate the modal out of a card that
+  // has not been seen yet.
   const isDirectVisit = useRef(
     !!initialProjectSlug ||
     (typeof window !== 'undefined' && window.location.pathname.startsWith('/project/'))
   )
 
-  const handleOpenProject = useCallback((project: Project, rect: DOMRect) => {
-    isDirectVisit.current = false
-    setOriginRect(rect)
-    setSelectedProject(project)
-    setActiveProject(project)
-    window.history.pushState(null, '', '/project/' + encodeURIComponent(project.name))
-  }, [])
+  const handleOpenProject = useCallback(
+    (project: Project, rect: DOMRect) => {
+      isDirectVisit.current = false
+      setOriginRect(rect)
+      setSelectedProject(project)
+      setActiveProject(project)
+      navigate('/project/' + encodeURIComponent(project.name))
+    },
+    [navigate]
+  )
 
   const handleCloseProject = useCallback(() => {
     setSelectedProject(null)
-    window.history.pushState(null, '', '/')
-  }, [])
+    navigate('/')
+  }, [navigate])
 
   const handleExitComplete = useCallback(() => {
     setOriginRect(null)
     setActiveProject(null)
   }, [])
 
+  // Keep the modal in sync with browser navigation and external URL changes.
   useEffect(() => {
-    const handlePopState = () => {
-      const match = window.location.pathname.match(/^\/project\/(.+)$/)
-      const project = match ? findProject(match[1]) : null
-      if (!project) {
-        handleCloseProject()
-        return
-      }
+    const match = location.pathname.match(/^\/project\/(.+)$/)
+    const project = match ? findProject(decodeURIComponent(match[1])) : null
 
-      isDirectVisit.current = false
-      const button = getVisibleCardButton(project.name)
-      if (button) setOriginRect(button.getBoundingClientRect())
-      setSelectedProject(project)
-      setActiveProject(project)
+    if (!project) {
+      // URL is no longer a project route; drop any open modal.
+      setSelectedProject((prev) => (prev ? null : prev))
+      return
     }
 
-    window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
-  }, [handleCloseProject])
+    isDirectVisit.current = false
+    const button = getVisibleCardButton(project.name)
+    if (button) setOriginRect(button.getBoundingClientRect())
+    setSelectedProject(project)
+    setActiveProject(project)
+  }, [location.pathname])
 
   useEffect(() => {
     if (!activeProject) {
@@ -284,68 +248,60 @@ export default function Projects({ initialProjectSlug }: ProjectsProps = {}) {
   const currentProject = selectedProject || activeProject
 
   return (
-    <SectionShell id="projects" label="Projects">
-      {/* Desktop: CSS columns masonry */}
-      <div
-        className="hidden md:block"
-        style={{ columns: 2, columnGap: '16px' }}
-      >
-        {PROJECTS.map((project) => (
-          <ProjectCard
-            key={project.name}
-            project={project}
-            onSelect={handleOpenProject}
-            mode="desktop"
-            isSelected={activeProject?.name === project.name}
-          />
-        ))}
-      </div>
+    <>
+      <SectionShell id="projects" label="Projects">
+        {/* One card set shared across breakpoints: a stacked column on mobile and
+            a CSS-columns masonry on desktop. This renders each preview once
+            instead of duplicating the markup for both layouts. */}
+        <div className="flex flex-col gap-4 md:block md:columns-2 md:gap-4">
+          {PROJECTS.map((project, index) => (
+            <ProjectCard
+              key={project.name}
+              project={project}
+              onSelect={handleOpenProject}
+              isSelected={activeProject?.name === project.name}
+              eager={index < 2}
+            />
+          ))}
+        </div>
 
-      {/* Mobile: single-column stacked cards */}
-      <div className="flex flex-col gap-4 md:hidden">
-        {PROJECTS.map((project) => (
-          <ProjectCard
-            key={project.name}
-            project={project}
-            onSelect={handleOpenProject}
-            mode="mobile"
-            isSelected={activeProject?.name === project.name}
-          />
-        ))}
-      </div>
+        <div className="mt-8 justify-between flex">
+          <a
+            href="https://github.com/sancho1952007"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 font-light transition-opacity duration-200 hover:opacity-60"
+            style={{ fontSize: '14px', color: 'var(--accent)', textDecoration: 'none' }}
+          >
+            View more on GitHub ↗
+          </a>
 
-      <div className="mt-8 justify-between flex">
-        <a
-          href="https://github.com/sancho1952007"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 font-light transition-opacity duration-200 hover:opacity-60"
-          style={{ fontSize: '14px', color: 'var(--accent)', textDecoration: 'none' }}
-        >
-          View more on GitHub ↗
-        </a>
+          <a
+            href="https://www.sololearn.com/profile/19684449"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 font-light transition-opacity duration-200 hover:opacity-60"
+            style={{ fontSize: '14px', color: 'var(--accent)', textDecoration: 'none' }}
+          >
+            View more on Sololearn ↗
+          </a>
+        </div>
+      </SectionShell>
 
-        <a
-          href="https://www.sololearn.com/profile/19684449"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 font-light transition-opacity duration-200 hover:opacity-60"
-          style={{ fontSize: '14px', color: 'var(--accent)', textDecoration: 'none' }}
-        >
-          View more on Sololearn ↗
-        </a>
-      </div>
-
+      {/* Rendered outside the section so the reveal transform can never create a
+          containing block that breaks the modal's fixed positioning. */}
       {currentProject && (
-        <ProjectModal
-          project={currentProject}
-          open={!!selectedProject}
-          originRect={originRect}
-          animateFromCard={!isDirectVisit.current}
-          onClose={handleCloseProject}
-          onExitComplete={handleExitComplete}
-        />
+        <Suspense fallback={null}>
+          <ProjectModal
+            project={currentProject}
+            open={!!selectedProject}
+            originRect={originRect}
+            animateFromCard={!isDirectVisit.current}
+            onClose={handleCloseProject}
+            onExitComplete={handleExitComplete}
+          />
+        </Suspense>
       )}
-    </SectionShell>
+    </>
   )
 }

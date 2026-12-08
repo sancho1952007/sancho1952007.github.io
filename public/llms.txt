@@ -55,8 +55,10 @@ Sancho Godinho performs responsible vulnerability research and reporting. Organi
 
 ## Website pages
 
-- [Home / profile](https://sancho.sg-app.com/): About, skills, work experience, projects, and contact information.
+- [Home / profile](https://sancho.sg-app.com/): About, skills, work experience, security research, projects, and contact information.
+- [Security research](https://sancho.sg-app.com/#security): Responsible-disclosure record for the organizations listed above.
 - [Projects section](https://sancho.sg-app.com/#projects): Visual index of the projects listed above.
+- [Résumé](https://sancho.sg-app.com/resume): One-page résumé (experience, skills, security research, selected projects) with a print/PDF view.
 - [Project pages](https://sancho.sg-app.com/project/s0): Individual pages exist for every project, for example s0, Postily, Bunserv, and VibedIn.
 - [Markdown version of the homepage](https://sancho.sg-app.com/markdown/index.md)
 - Markdown version of each project page: https://sancho.sg-app.com/markdown/project/{project-name}.md (for example https://sancho.sg-app.com/markdown/project/s0.md; spaced names are URL-encoded, for example https://sancho.sg-app.com/markdown/project/SG%20Apps.md)

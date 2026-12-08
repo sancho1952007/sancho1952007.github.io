@@ -33,7 +33,6 @@ const INPUT_STYLE: React.CSSProperties = {
   padding: '10px 14px',
   fontSize: '14px',
   color: 'var(--foreground)',
-  outline: 'none',
   fontFamily: 'inherit',
   lineHeight: 1.6,
 }
@@ -196,12 +195,20 @@ export default function Contact() {
           </div>
 
           {formState === 'success' && (
-            <p style={{ fontSize: '14px', color: 'var(--accent)' }}>
+            <p
+              role="status"
+              aria-live="polite"
+              style={{ fontSize: '14px', color: 'var(--accent)' }}
+            >
               Message sent, I&apos;ll get back to you soon!
             </p>
           )}
           {formState === 'error' && (
-            <p style={{ fontSize: '14px', color: '#e07070' }}>
+            <p
+              role="alert"
+              aria-live="assertive"
+              style={{ fontSize: '14px', color: 'var(--danger)' }}
+            >
               Something went wrong. Please try again or reach out using another source.
             </p>
           )}
@@ -248,15 +255,16 @@ export default function Contact() {
                 <li key={link.label}>
                   <a
                     href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    {...(link.href.startsWith('http')
+                      ? { target: '_blank', rel: 'noopener noreferrer' }
+                      : {})}
                     className="group inline-flex items-center gap-1 py-0 font-light transition-opacity duration-200 hover:opacity-60"
-                    style={{ fontSize: '15px', color: 'var(--foreground)', textDecoration: 'none', minHeight: '30px', fontFamily: 'var(--font-geist-pixel-square)' }}
+                    style={{ fontSize: '15px', color: 'var(--foreground)', textDecoration: 'none', minHeight: '36px', fontFamily: 'var(--font-sans)' }}
                   >
                     <span>{link.label}</span>
                     <span style={{ color: 'var(--muted-text)', fontSize: '13px' }}>{link.handle}</span>
                     <span
-                      className="opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                      className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200"
                       style={{ color: 'var(--accent)', fontSize: '13px' }}
                       aria-hidden="true"
                     >→</span>
@@ -265,7 +273,7 @@ export default function Contact() {
               ))}
             </ul>
           </div>
-          <p style={{ fontSize: '13px', color: 'var(--muted-text)', lineHeight: 1.6, fontFamily: 'var(--font-geist-pixel-square)' }}>
+          <p style={{ fontSize: '13px', color: 'var(--muted-text)', lineHeight: 1.6, fontFamily: 'var(--font-sans)' }}>
             I typically respond within 24 hours.
           </p>
         </div>

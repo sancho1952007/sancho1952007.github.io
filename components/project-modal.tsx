@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import type { Project } from '@/lib/projects'
 
 type ProjectModalProps = {
@@ -21,23 +21,14 @@ export default function ProjectModal({
   onClose,
   onExitComplete,
 }: ProjectModalProps) {
-  const [measuredModalHeight, setMeasuredModalHeight] = useState(0)
   const [viewport, setViewport] = useState(() =>
     typeof window !== 'undefined'
       ? { width: window.innerWidth, height: window.innerHeight }
       : { width: 1200, height: 800 }
   )
-  const modalNodeRef = useRef<HTMLDivElement | null>(null)
-
-  const setModalNode = useCallback((node: HTMLDivElement | null) => {
-    modalNodeRef.current = node
-    if (node) {
-      const height = node.offsetHeight
-      if (height > 0) {
-        setMeasuredModalHeight((prev) => (prev === height ? prev : height))
-      }
-    }
-  }, [])
+  const cardRef = useRef<HTMLDivElement | null>(null)
+  const restoreFocusRef = useRef<HTMLElement | null>(null)
+  const reduceMotion = useReducedMotion()
 
   useEffect(() => {
     const updateViewport = () => {
@@ -54,129 +45,150 @@ export default function ProjectModal({
     return () => window.removeEventListener('resize', updateViewport)
   }, [])
 
+  // Focus management: remember what was focused, move focus into the dialog,
+  // trap Tab inside it, and restore focus when it closes.
   useEffect(() => {
-    const node = modalNodeRef.current
-    if (!node || typeof ResizeObserver === 'undefined') return
+    if (!open) return
 
-    const observer = new ResizeObserver(() => {
-      const height = node.offsetHeight
-      if (height > 0) {
-        setMeasuredModalHeight((prev) => (prev === height ? prev : height))
+    restoreFocusRef.current = document.activeElement as HTMLElement | null
+    const node = cardRef.current
+    const focusables = () =>
+      node?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ) ?? []
+    focusables()[0]?.focus()
+
+    function handleKey(e: KeyboardEvent) {
+      if (e.key !== 'Tab') return
+      const items = focusables()
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
       }
-    })
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
+    }
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('keydown', handleKey)
+      restoreFocusRef.current?.focus?.()
+    }
+  }, [open])
 
   const targetRect = originRect
-  const canMorph = !!targetRect && targetRect.width > 0 && targetRect.height > 0
+  const canMorph =
+    !!targetRect && targetRect.width > 0 && targetRect.height > 0 && animateFromCard
 
   const { width: vw, height: vh } = viewport
   const isDesktop = vw >= 768
   const modalWidth = Math.min(672, vw - (isDesktop ? 64 : 32))
 
-  const initialScale = canMorph ? targetRect.width / modalWidth : 0.95
-  const imgHeight = canMorph ? modalWidth * (targetRect.height / targetRect.width) : 380
-  const actualModalHeight = measuredModalHeight || (imgHeight + (isDesktop ? 200 : 180))
+  // Morph from the card's on-screen rectangle to the modal's resting position.
+  const initialScale = canMorph ? targetRect.width / modalWidth : 0.96
+  const deltaX = canMorph ? targetRect.left + targetRect.width / 2 - vw / 2 : 0
+  const deltaY = canMorph ? targetRect.top + targetRect.height / 2 - vh / 2 : 0
 
-  const deltaX = canMorph ? (targetRect.left + targetRect.width / 2) - vw / 2 : 0
-  const deltaY = canMorph
-    ? targetRect.top + (actualModalHeight * initialScale) / 2 - vh / 2
-    : 0
+  const duration = reduceMotion ? 0 : open ? 0.4 : 0.3
+  const ease = [0.22, 1, 0.36, 1] as const
 
-  const animDuration = open ? 0.65 : 0.55
-  const animEase = [0.25, 0.1, 0.25, 1] as const
+  const fromCard = canMorph && !reduceMotion
+  const initial = fromCard
+    ? { x: deltaX, y: deltaY, scale: initialScale, opacity: 1 }
+    : { x: 0, y: 0, scale: 0.98, opacity: 0 }
+  const exit = fromCard
+    ? { x: deltaX, y: deltaY, scale: initialScale, opacity: 1 }
+    : { x: 0, y: 0, scale: 0.98, opacity: 0 }
 
   return (
     <AnimatePresence onExitComplete={onExitComplete}>
       {open && (
         <motion.div
           key="project-modal-backdrop"
-          initial={animateFromCard ? { opacity: 0 } : false}
+          initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: animDuration, ease: animEase }}
-          className="fixed inset-0 z-50 cursor-pointer"
-          style={{ backgroundColor: 'rgba(0,0,0,0.85)' }}
+          transition={{ duration }}
+          className="fixed inset-0 z-50"
+          style={{ backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(2px)' }}
           onClick={onClose}
+          aria-hidden="true"
         />
       )}
       {open && (
         <motion.div
-          key="project-modal-card-wrapper"
-          initial={{ opacity: 1 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 1 }}
-          transition={{ duration: animDuration }}
+          key="project-modal-wrapper"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-8 pointer-events-none"
-          style={{ perspective: 1200 }}
         >
           <motion.div
             key="project-modal-card"
-            ref={setModalNode}
-            initial={
-              !animateFromCard
-                ? false
-                : canMorph
-                  ? { x: deltaX, y: deltaY, scale: initialScale, rotateY: 0, opacity: 1 }
-                  : { scale: 0.95, opacity: 0, rotateY: 0 }
-            }
-            animate={{ x: 0, y: 0, scale: 1, rotateY: 360, opacity: 1 }}
-            exit={
-              canMorph
-                ? { x: deltaX, y: deltaY, scale: initialScale, rotateY: 0, opacity: 1 }
-                : { scale: 0.95, opacity: 0, rotateY: 0 }
-            }
-            transition={{
-              duration: animDuration,
-              ease: animEase,
-            }}
+            ref={cardRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-modal-title"
+            initial={initial}
+            animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+            exit={exit}
+            transition={{ duration, ease }}
             className="relative w-full max-w-2xl max-h-[90vh] pointer-events-auto"
             onClick={(e) => e.stopPropagation()}
-            style={{
-              transformStyle: 'preserve-3d',
-            }}
           >
-            {/* Front Face (Modal content, visible 0-90° and 270-360°) */}
-            <div
-              className="w-full h-full overflow-hidden rounded-xl bg-[var(--background)] border border-[var(--border-rule)] flex flex-col max-h-[90vh] shadow-2xl"
-              style={{
-                backfaceVisibility: 'hidden',
-                WebkitBackfaceVisibility: 'hidden',
-              }}
-            >
+            <div className="w-full h-full overflow-hidden rounded-xl bg-[var(--background)] border border-[var(--border-rule)] flex flex-col max-h-[90vh] shadow-2xl">
               <button
                 onClick={onClose}
-                className="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/50 text-white hover:bg-black/70 transition-opacity duration-200 border-none cursor-pointer"
-                style={{
-                  opacity: open ? 1 : 0,
-                  pointerEvents: open ? 'auto' : 'none',
-                }}
-                aria-label="Close"
+                className="absolute top-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition-colors duration-200 hover:bg-black/70 border-none cursor-pointer"
+                aria-label="Close project details"
               >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
               </button>
 
-              <div className="w-full bg-[var(--border-rule)] shrink-0" style={{ maxHeight: '50vh', overflow: 'hidden' }}>
+              <div className="w-full shrink-0 overflow-hidden" style={{ backgroundColor: 'var(--border-rule)' }}>
                 <img
                   src={project.image}
                   alt={`${project.name} preview`}
+                  width={project.imageWidth}
+                  height={project.imageHeight}
                   className="w-full h-auto object-cover"
-                  style={{ backgroundColor: 'white' }}
+                  style={{ maxHeight: '48vh' }}
                   decoding="async"
                 />
               </div>
 
               <div className="p-6 md:p-8 flex-1 overflow-y-auto">
-                <h3
-                  className="text-2xl md:text-3xl font-medium mb-4"
-                  style={{ color: 'var(--foreground)' }}
-                >
-                  {project.name}
-                </h3>
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <h3
+                    id="project-modal-title"
+                    className="text-2xl md:text-3xl font-medium"
+                    style={{ color: 'var(--foreground)', fontFamily: 'var(--font-geist-pixel-square)' }}
+                  >
+                    {project.name}
+                  </h3>
+                  {project.status ? (
+                    <span
+                      className="font-mono"
+                      style={{
+                        fontSize: '10px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.1em',
+                        color: 'var(--muted-text)',
+                        border: '1px solid var(--border-rule)',
+                        borderRadius: '4px',
+                        padding: '2px 8px',
+                      }}
+                    >
+                      {project.status}
+                    </span>
+                  ) : null}
+                </div>
                 <p
-                  className="text-base md:text-lg mb-8 leading-relaxed font-light"
-                  style={{ color: 'var(--muted-text)' }}
+                  className="mb-6 leading-relaxed font-light"
+                  style={{ fontSize: '15px', color: 'var(--muted-text)', fontFamily: 'var(--font-sans)' }}
                 >
                   {project.description}
                 </p>
@@ -221,33 +233,11 @@ export default function ProjectModal({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md transition-opacity duration-200 hover:opacity-80 font-medium"
-                  style={{ backgroundColor: 'var(--accent)', color: 'var(--background)', textDecoration: 'none' }}
+                  style={{ backgroundColor: 'var(--accent)', color: 'var(--background)', textDecoration: 'none', minHeight: '44px' }}
                 >
                   Visit Project <span aria-hidden="true">↗</span>
                 </a>
               </div>
-            </div>
-
-            {/* Back Face (visible 90-270° during 3D flip) */}
-            <div
-              className="absolute inset-0 rounded-xl overflow-hidden bg-[var(--background)] border border-[var(--border-rule)] select-none shadow-2xl"
-              style={{
-                backfaceVisibility: 'hidden',
-                WebkitBackfaceVisibility: 'hidden',
-                transform: 'rotateY(180deg)',
-              }}
-              aria-hidden="true"
-            >
-              <div
-                className="absolute inset-0 opacity-20 bg-center bg-cover filter blur-sm"
-                style={{ backgroundImage: `url(${project.image})` }}
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background: 'linear-gradient(to bottom, rgba(0,0,0,0.4), rgba(0,0,0,0.8))',
-                }}
-              />
             </div>
           </motion.div>
         </motion.div>

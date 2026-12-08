@@ -1,6 +1,6 @@
 import { join, normalize, sep } from 'node:path'
 
-const BASE_DIR = normalize(join(import.meta.dir, 'out'))
+const BASE_DIR = normalize(join(import.meta.dir, 'dist'))
 const PORT = Number(process.env.PORT) || 3000
 const SITE_URL = process.env.SITE_URL || 'https://sancho.sg-app.com'
 
@@ -9,13 +9,12 @@ const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable'
 const ASSET_CACHE = 'public, max-age=604800'
 
 function cacheControl(pathname) {
-    if (pathname.startsWith('/_next/static/')) return IMMUTABLE_CACHE
+    if (pathname.startsWith('/assets/')) return IMMUTABLE_CACHE
     if (
-        pathname.endsWith('.html') ||
         pathname.endsWith('.md') ||
         pathname.endsWith('.txt') ||
         pathname.endsWith('.xml') ||
-        !pathname.includes('.')
+        pathname.endsWith('.html')
     ) return HTML_CACHE
     return ASSET_CACHE
 }
@@ -33,18 +32,12 @@ function resolvePath(pathname) {
 }
 
 async function findStaticFile(pathname) {
-    const candidates = pathname.endsWith('/')
-        ? [`${pathname}index.html`]
-        : [pathname, `${pathname}.html`]
+    const filePath = resolvePath(pathname)
+    if (!filePath) return null
 
-    for (const candidate of candidates) {
-        const filePath = resolvePath(candidate)
-        if (!filePath) continue
-
-        const file = Bun.file(filePath)
-        if (await file.exists()) {
-            return { file, pathname: candidate }
-        }
+    const file = Bun.file(filePath)
+    if (await file.exists()) {
+        return { file, pathname }
     }
 
     return null
@@ -78,6 +71,16 @@ function staticResponse(file, pathname, status = 200) {
     return new Response(file, { status, headers })
 }
 
+function notFound() {
+    return new Response('Not Found', {
+        status: 404,
+        headers: {
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+        },
+    })
+}
+
 Bun.serve({
     port: PORT,
     async fetch(req) {
@@ -90,49 +93,45 @@ Bun.serve({
             return new Response('Bad Request', { status: 400 })
         }
 
-        // Default root to index.html
-        if (pathname === '/') {
-            pathname = '/index.html'
-        } else if (pathname.endsWith('.html')) {
-            // Static export emits /page.html files. Redirect the explicit
-            // .html URL to its clean equivalent so only one URL is indexable.
-            const clean = pathname.slice(0, -'.html'.length) || '/'
-            return Response.redirect(
-                `${url.origin}${encodeURI(clean)}${url.search}`,
-                301
-            )
-        }
+        if (pathname === '/') pathname = '/index.html'
 
-        // Clean Markdown entry point. The .md file is also served statically to
-        // every GET; this just makes the extensionless URL work as well.
+        // Clean Markdown entry point.
         if (pathname === '/markdown' || pathname === '/markdown/') {
             return Response.redirect(`${url.origin}/markdown/index.md`, 302)
         }
 
+        // /project is an index of the projects section on the homepage.
+        if (pathname === '/project' || pathname === '/project/') {
+            return Response.redirect(`${url.origin}/#projects`, 301)
+        }
+
+        // Serve a real file when it exists (assets, images, fonts, .md, .xml…).
         const found = await findStaticFile(pathname)
         if (found) {
             return staticResponse(found.file, found.pathname)
         }
 
-        const notFound = Bun.file(`${BASE_DIR}/404.html`)
-        if (await notFound.exists()) {
-            return new Response(notFound, {
-                status: 404,
+        // SPA fallback: any other path is a client-side route (e.g.
+        // /project/s0, /resume) and must return index.html with 200 so the
+        // React Router app can render it. Asset-like requests get a real 404.
+        const looksLikeAsset = /\.[a-z0-9]+$/i.test(pathname)
+        if (looksLikeAsset) {
+            return notFound()
+        }
+
+        const index = Bun.file(`${BASE_DIR}/index.html`)
+        if (await index.exists()) {
+            return new Response(index, {
+                status: 200,
                 headers: {
-                    'Content-Type': notFound.type || 'text/html;charset=utf-8',
-                    'Cache-Control': 'no-store',
+                    'Content-Type': 'text/html; charset=utf-8',
+                    'Cache-Control': HTML_CACHE,
                     'Content-Language': 'en',
                     'X-Content-Type-Options': 'nosniff',
                 },
             })
         }
 
-        return new Response('Not Found', {
-            status: 404,
-            headers: {
-                'Cache-Control': 'no-store',
-                'X-Content-Type-Options': 'nosniff',
-            },
-        })
+        return notFound()
     },
 })

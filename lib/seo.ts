@@ -34,6 +34,11 @@ export function projectUrl(project: Pick<Project, 'name'>): string {
   return `${SITE_URL}${projectPath(project)}`
 }
 
+/** Absolute URL for a project preview image (handles local /public paths). */
+export function projectImageUrl(project: Pick<Project, 'image'>): string {
+  return absoluteUrl(project.image)
+}
+
 export function projectMarkdownPath(project: Pick<Project, 'name'>): string {
   return `/markdown${projectPath(project)}.md`
 }
@@ -211,7 +216,7 @@ function buildProjectNode(project: Project): Record<string, unknown> {
     creator: { '@id': PERSON_ID },
     image: {
       '@type': 'ImageObject',
-      url: project.image,
+      url: projectImageUrl(project),
       caption: `${project.name} preview`,
     },
     isPartOf: { '@id': WEBSITE_ID },
@@ -277,7 +282,7 @@ export function projectStructuredData(project: Project): string {
         mainEntity: { '@id': `${url}#project` },
         primaryImageOfPage: {
           '@type': 'ImageObject',
-          url: project.image,
+          url: projectImageUrl(project),
           caption: `${project.name} preview`,
         },
         inLanguage: 'en',
