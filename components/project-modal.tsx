@@ -80,21 +80,24 @@ export default function ProjectModal({
   }, [open])
 
   const targetRect = originRect
+  const { width: vw, height: vh } = viewport
+  const isDesktopViewport = vw >= 768
+
+  // On small screens the card-to-modal transition is skipped entirely: tapping a
+  // card opens the modal directly at its resting size.
   const canMorph =
     !!targetRect &&
     targetRect.width > 0 &&
     targetRect.height > 0 &&
     animateFromCard &&
+    isDesktopViewport &&
     !reduceMotion
-
-  const { width: vw, height: vh } = viewport
-  const isDesktop = vw >= 768
 
   // The modal keeps a consistent, comfortable width regardless of the preview's
   // aspect ratio — so portrait and square projects no longer collapse into a
   // tiny column. The image keeps its true aspect ratio, letterboxed inside a
   // height-capped media area.
-  const modalWidth = Math.min(672, vw - (isDesktop ? 64 : 32))
+  const modalWidth = Math.min(672, vw - (isDesktopViewport ? 64 : 32))
 
   const imageAspect = project.imageWidth / project.imageHeight
   const imageHeight = Math.min(modalWidth / imageAspect, vh * 0.5)
@@ -115,9 +118,13 @@ export default function ProjectModal({
   const duration = reduceMotion ? 0 : open ? 0.4 : 0.3
   const ease = [0.22, 1, 0.36, 1] as const
 
+  // On small screens there is no opening transition at all: the modal mounts
+  // straight at its resting size. Desktop deep links keep the gentle fade.
   const initial = morph
     ? { width: morph.width, x: morph.x, y: morph.y, opacity: 1 }
-    : { width: modalWidth, x: 0, y: 0, scale: 0.94, opacity: 0 }
+    : isDesktopViewport
+      ? { width: modalWidth, x: 0, y: 0, scale: 0.94, opacity: 0 }
+      : false
   const animate = { width: modalWidth, x: 0, y: 0, scale: 1, opacity: 1 }
   const exit = morph
     ? { width: morph.width, x: morph.x, y: morph.y, opacity: 1 }
@@ -128,7 +135,7 @@ export default function ProjectModal({
       {open && (
         <motion.div
           key="project-modal-backdrop"
-          initial={{ opacity: 0 }}
+          initial={isDesktopViewport ? { opacity: 0 } : false}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration }}
@@ -200,8 +207,10 @@ export default function ProjectModal({
               {/*
                 The info panel collapses and fades over the SAME duration as the
                 box morph, so it reaches zero height exactly when the modal lands
-                on the card. A longer collapse left an empty box that snapped
-                away after the transform had already stopped.
+                on the card. Its layout width is pinned to the resting modal width
+                (and it may not shrink), so the "auto" height is measured at the
+                final text width instead of re-wrapping mid-morph — that mismatch
+                was what made the open jump to a different size at the end.
               */}
               <motion.div
                 key="project-modal-info"
@@ -212,7 +221,8 @@ export default function ProjectModal({
                   height: { duration, ease },
                   opacity: { duration: duration * 0.6, ease },
                 }}
-                className="overflow-hidden"
+                className="shrink-0 overflow-hidden"
+                style={{ width: modalWidth }}
               >
                 <div
                   className="overflow-y-auto border-t border-[var(--border-rule)] p-6 md:p-8"

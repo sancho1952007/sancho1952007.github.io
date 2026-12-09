@@ -70,10 +70,11 @@ export default function ChatWidget() {
 
   return (
     <>
-      {/* Hand-drawn arrow pointing from the note to the chat button. */}
+      {/* Hand-drawn arrow pointing from the note to the chat button. Hidden on
+          small screens, where the nudge just crowds the layout. */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none fixed bottom-21 right-[7.5rem] z-[59] select-none transition-opacity duration-500 ease-out sm:bottom-19 sm:right-[9.75rem] ${open || !inHero ? 'opacity-0' : 'opacity-100'
+        className={`pointer-events-none fixed bottom-21 right-[7.5rem] z-[59] hidden select-none transition-opacity duration-500 ease-out sm:bottom-19 sm:right-[9.75rem] sm:block ${open || !inHero ? 'opacity-0' : 'opacity-100'
           }`}
       >
         <div className="flex items-start">
