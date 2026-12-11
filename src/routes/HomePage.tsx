@@ -15,15 +15,12 @@ export default function Home({
 } = {}) {
   return (
     <div style={{ minHeight: '100vh' }}>
-      <a href="#main" className="skip-link">
-        Skip to content
-      </a>
       <PreloaderGate
         skipPreloader={skipPreloader}
         initialProjectSlug={initialProjectSlug}
       />
       <Navbar />
-      <main id="main" tabIndex={-1}>
+      <main>
         <Hero />
         <About />
         <Skills />

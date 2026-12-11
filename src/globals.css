@@ -311,29 +311,6 @@
   }
 }
 
-/* Skip link: hidden until focused, then pinned to the top-left. */
-.skip-link {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 100;
-  transform: translateY(-150%);
-  margin: 12px;
-  padding: 10px 16px;
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--background);
-  font-family: var(--font-mono, monospace);
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  transition: transform 150ms ease;
-}
-
-.skip-link:focus-visible {
-  transform: translateY(0);
-  outline-offset: 2px;
-}
-
 /* Scroll-driven reveal. The observer adds [data-revealed] once; elements are
    visible by default if JS never runs (no-JS / reduced motion). */
 .reveal {
@@ -378,12 +355,11 @@
     color: #111111 !important;
   }
 
-  .skip-link,
   [aria-hidden='true'] {
     display: none !important;
   }
 
-  /* The fixed site header and its top progress bar must not print. */
+  /* The fixed site header must not print. */
   header.fixed,
   .print\:hidden {
     display: none !important;
